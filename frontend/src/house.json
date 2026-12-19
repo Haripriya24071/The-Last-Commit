@@ -1,0 +1,233 @@
+{
+  "files": 12,
+  "rooms": {
+    ".": [
+      {
+        "role": "skeleton",
+        "type": "missing_readme",
+        "file": "README.md",
+        "line": 1,
+        "explanation": "Repository lacks documentation explaining what this project does and how to run it.",
+        "suggestion": "Create a comprehensive README.md with setup, usage, and architecture overview."
+      }
+    ],
+    "auth": [
+      {
+        "role": "reaper",
+        "type": "hardcoded_secret",
+        "file": "auth/security.py",
+        "line": 11,
+        "explanation": "Plain-text secret or credential hardcoded directly in source code.",
+        "suggestion": "Store secrets securely in environment variables or a secrets manager."
+      },
+      {
+        "role": "reaper",
+        "type": "hardcoded_secret",
+        "file": "auth/security.py",
+        "line": 12,
+        "explanation": "Plain-text secret or credential hardcoded directly in source code.",
+        "suggestion": "Store secrets securely in environment variables or a secrets manager."
+      },
+      {
+        "role": "reaper",
+        "type": "eval_exec",
+        "file": "auth/security.py",
+        "line": 20,
+        "explanation": "Use of eval() executes arbitrary code from input strings, leading to Remote Code Execution (RCE).",
+        "suggestion": "Replace eval/exec with ast.literal_eval() or a secure parser."
+      },
+      {
+        "role": "reaper",
+        "type": "shell_injection",
+        "file": "auth/security.py",
+        "line": 30,
+        "explanation": "subprocess called with shell=True is susceptible to shell injection vulnerabilities.",
+        "suggestion": "Pass arguments as a list with shell=False."
+      },
+      {
+        "role": "reaper",
+        "type": "debug_mode",
+        "file": "auth/security.py",
+        "line": 8,
+        "explanation": "DEBUG = True left enabled exposes detailed system internals, secrets, and debug toolbars in production.",
+        "suggestion": "Ensure DEBUG = False in production configurations."
+      }
+    ],
+    "db": [
+      {
+        "role": "reaper",
+        "type": "sql_injection",
+        "file": "db/database.py",
+        "line": 19,
+        "explanation": "SQL query constructed via string concatenation is vulnerable to SQL Injection (SQLi).",
+        "suggestion": "Use parameterized queries (?, %s, or :param) instead of string addition."
+      }
+    ],
+    "src": [
+      {
+        "role": "reaper",
+        "type": "dangerous_eval_execution",
+        "file": "src/sample_service.ts",
+        "line": 22,
+        "explanation": "Arbitrary code execution via eval() allows code injection and remote exploit execution.",
+        "suggestion": "Eliminate eval() by parsing structured data with JSON.parse or using standard logic."
+      },
+      {
+        "role": "ghost",
+        "type": "bare_except",
+        "file": "src/core.py",
+        "line": 24,
+        "explanation": "Bare 'except:' catches SystemExit and KeyboardInterrupt, masking fatal crashes.",
+        "suggestion": "Use: except Exception as e:"
+      },
+      {
+        "role": "skeleton",
+        "type": "high_complexity",
+        "file": "src/core.py",
+        "line": 39,
+        "explanation": "Function 'calculate_haunted_score' has cyclomatic complexity of 15 (threshold: 8). Too many branching paths.",
+        "suggestion": "Refactor nested conditionals into small helper methods or lookup tables."
+      },
+      {
+        "role": "ghost",
+        "type": "empty_catch_block",
+        "file": "src/sample_service.ts",
+        "line": 24,
+        "explanation": "Empty catch block silently suppresses errors, hiding unexpected crashes and failing silently.",
+        "suggestion": "Log the caught error with console.error or handle the exception appropriately."
+      },
+      {
+        "role": "ghost",
+        "type": "unreachable_code",
+        "file": "src/core.py",
+        "line": 35,
+        "explanation": "Statement positioned directly after return or raise is unreachable.",
+        "suggestion": "Remove dead statement or place it before the return/raise."
+      },
+      {
+        "role": "ghost",
+        "type": "loose_equality_comparison",
+        "file": "src/sample_service.ts",
+        "line": 14,
+        "explanation": "Loose equality operator '==' performs unintended JavaScript type coercion.",
+        "suggestion": "Replace '==' with strict comparison '===' to prevent unexpected type coercion."
+      },
+      {
+        "role": "ghost",
+        "type": "typescript_ts_ignore_bypass",
+        "file": "src/sample_service.ts",
+        "line": 8,
+        "explanation": "Suppression comment (@ts-ignore / @ts-nocheck) disables compiler safety checks, hiding potential runtime crashes.",
+        "suggestion": "Fix the underlying type mismatch or declare explicit interfaces instead of suppressing."
+      },
+      {
+        "role": "ghost",
+        "type": "typescript_ts_ignore_bypass",
+        "file": "src/sample_service.ts",
+        "line": 9,
+        "explanation": "Suppression comment (@ts-ignore / @ts-nocheck) disables compiler safety checks, hiding potential runtime crashes.",
+        "suggestion": "Fix the underlying type mismatch or declare explicit interfaces instead of suppressing."
+      },
+      {
+        "role": "skeleton",
+        "type": "todo_comment",
+        "file": "src/parser.py",
+        "line": 14,
+        "explanation": "Unresolved TODO comment left abandoned in codebase.",
+        "suggestion": "Implement or resolve the technical debt in: Implement strict hexadecimal and binary string parsing support"
+      },
+      {
+        "role": "skeleton",
+        "type": "leftover_console_log",
+        "file": "src/sample_service.ts",
+        "line": 16,
+        "explanation": "Leftover debug console logging statement in production source code.",
+        "suggestion": "Remove the console.log call or route messages through a dedicated logger."
+      },
+      {
+        "role": "ghost",
+        "type": "typescript_overuse_of_any",
+        "file": "src/sample_service.ts",
+        "line": 10,
+        "explanation": "Unconstrained 'any' type bypasses static type analysis and erodes TypeScript guarantees.",
+        "suggestion": "Replace 'any' with a specific interface, generic parameter, or 'unknown' with type narrowing."
+      },
+      {
+        "role": "ghost",
+        "type": "typescript_overuse_of_any",
+        "file": "src/sample_service.ts",
+        "line": 12,
+        "explanation": "Unconstrained 'any' type bypasses static type analysis and erodes TypeScript guarantees.",
+        "suggestion": "Replace 'any' with a specific interface, generic parameter, or 'unknown' with type narrowing."
+      }
+    ],
+    "tests": [
+      {
+        "role": "skeleton",
+        "type": "dead_code",
+        "file": "tests/test_core.py",
+        "line": 25,
+        "explanation": "Function 'unused_phantom_calculation' is defined but never invoked across the repository.",
+        "suggestion": "Safely remove unused function 'unused_phantom_calculation' or connect it to callers."
+      },
+      {
+        "role": "ghost",
+        "type": "unused_import",
+        "file": "tests/test_core.py",
+        "line": 5,
+        "explanation": "Module 'math' is imported but never referenced in code.",
+        "suggestion": "Remove unused import 'math'."
+      },
+      {
+        "role": "ghost",
+        "type": "unused_import",
+        "file": "tests/test_core.py",
+        "line": 6,
+        "explanation": "Module 'sys' is imported but never referenced in code.",
+        "suggestion": "Remove unused import 'sys'."
+      }
+    ],
+    "utils": [
+      {
+        "role": "ghost",
+        "type": "mutable_default",
+        "file": "utils/helpers.py",
+        "line": 14,
+        "explanation": "Mutable default argument retains state across multiple function invocations.",
+        "suggestion": "Use default=None and initialize inside function body."
+      },
+      {
+        "role": "ghost",
+        "type": "unclosed_file",
+        "file": "utils/helpers.py",
+        "line": 9,
+        "explanation": "File opened without a 'with' context manager. May leak OS file descriptors if exceptions occur.",
+        "suggestion": "Use: with open(...) as f:"
+      },
+      {
+        "role": "skeleton",
+        "type": "vague_naming",
+        "file": "utils/helpers.py",
+        "line": 26,
+        "explanation": "Variable 'a' uses vague, uncommunicative naming.",
+        "suggestion": "Use descriptive identifiers reflecting the domain concept."
+      },
+      {
+        "role": "skeleton",
+        "type": "vague_naming",
+        "file": "utils/helpers.py",
+        "line": 27,
+        "explanation": "Variable 'b' uses vague, uncommunicative naming.",
+        "suggestion": "Use descriptive identifiers reflecting the domain concept."
+      },
+      {
+        "role": "skeleton",
+        "type": "vague_naming",
+        "file": "utils/helpers.py",
+        "line": 28,
+        "explanation": "Variable 'c' uses vague, uncommunicative naming.",
+        "suggestion": "Use descriptive identifiers reflecting the domain concept."
+      }
+    ]
+  }
+}
