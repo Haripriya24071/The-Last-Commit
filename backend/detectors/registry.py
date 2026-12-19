@@ -99,7 +99,7 @@ class DetectorRegistry:
         """Registers a new detector plugin dynamically."""
         self._detectors.append(detector)
 
-    def scan_repository(self, repo_path: Path, role: Optional[RoleType] = None, max_findings: int = 10) -> List[Finding]:
+    def scan_repository(self, repo_path: Path, role: Optional[RoleType] = None, max_findings: Optional[int] = 10) -> List[Finding]:
         """
         Scans repository using active detectors filtered by role.
         Applies severity prioritization and caps max 3 per defect type for diverse mansion challenges.
@@ -127,6 +127,9 @@ class DetectorRegistry:
 
         # 1. Sort by severity (Critical -> High -> Medium -> Low)
         raw_findings.sort(key=lambda f: SEVERITY_RANK.get(f.severity.value, 2))
+
+        if max_findings is None:
+            return raw_findings
 
         # 2. Cap to max 3 findings per type per role
         type_counts: Dict[str, int] = {}
