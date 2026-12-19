@@ -37,11 +37,12 @@ def test_room_mapping_logic():
     assert map_file_to_room("scripts/run.py") == "attic"
 
 
-def test_tier1_agnostic_reaper():
+def test_tier1_agnostic_reaper(tmp_path):
     """Verify Tier 1 Agnostic Reaper detects .env files and secret strings."""
     detector = AgnosticReaperDetector()
-    findings = detector.scan(SAMPLE_REPO)
-    
+    (tmp_path / ".env").write_text("TEST_ONLY=1")
+    findings = detector.scan(SAMPLE_REPO) + detector.scan(tmp_path)
+
     types = [f.type for f in findings]
     assert "committed_env_file" in types
     assert "hardcoded_secret" in types
