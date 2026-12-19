@@ -400,3 +400,15 @@ def refresh_cache_endpoint():
     cache = generate_and_save_sample_cache()
     return {"status": "refreshed", "cached_roles": list(cache.keys())}
 
+
+
+@app.post("/api/house")
+def build_house(payload: ScanRequest):
+    """Create the floor plan from a fresh public archive or the offline sample."""
+    from engine.house import inspect_house, public_snapshot
+    from engine.ingester import SAMPLE_REPO_PATH
+
+    if payload.repo_url == "sample":
+        return inspect_house(SAMPLE_REPO_PATH)
+    with public_snapshot(payload.repo_url or "") as path:
+        return inspect_house(path)
