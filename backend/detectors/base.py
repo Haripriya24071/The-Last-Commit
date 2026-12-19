@@ -63,6 +63,8 @@ def should_ignore_path(path: Path, repo_root: Path) -> bool:
     except ValueError:
         rel_path = path
 
+    if path.is_symlink():
+        return True
     for part in rel_path.parts:
         if part in IGNORED_DIRS or part.startswith(".git"):
             return True
@@ -112,8 +114,8 @@ def detect_language_by_extension(path: Path) -> str:
     return "generic"
 
 
-def get_scan_files(repo_path: Path, extensions: Optional[set] = None, max_files: int = 400) -> List[Path]:
-    """Recursively collects up to max_files prioritized candidate source files in repo_path."""
+def get_scan_files(repo_path: Path, extensions: Optional[set] = None, max_files: Optional[int] = None) -> List[Path]:
+    """Collect every eligible text file unless a caller requests a limit."""
     valid_files: List[Path] = []
     if not repo_path.exists():
         return valid_files
@@ -124,10 +126,15 @@ def get_scan_files(repo_path: Path, extensions: Optional[set] = None, max_files:
             if extensions is not None:
                 if ext in extensions:
                     valid_files.append(path)
-            elif ext in PRIORITY_EXTENSIONS or path.name.startswith(".env"):
-                valid_files.append(path)
+            else:
+                try:
+                    with path.open("rb") as handle:
+                        if b"\x00" not in handle.read(8192):
+                            valid_files.append(path)
+                except OSError:
+                    continue
 
-            if len(valid_files) >= max_files:
+            if max_files is not None and len(valid_files) >= max_files:
                 break
 
     return sorted(valid_files)
