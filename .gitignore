@@ -48,3 +48,6 @@ frontend/public/**/*.mp4
 vite.config.js.timestamp-*
 backend/extract_assets.py
 backend/extract_exact_pdf.py
+
+# Locally optimized CC0 mansion materials
+!frontend/public/manor/*.jpg
