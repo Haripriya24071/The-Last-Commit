@@ -8,7 +8,7 @@ Use a recent desktop browser with WebGL 2 and a keyboard and mouse. From fronten
 
 ## Hunt
 
-Start in the woods. Enter a public GitHub link or use the sample. Choose Ghost for logic errors, Reaper for risky code, Skeleton for maintenance issues or Witch to hunt everything. Each character has two uses of their ability.
+Play the three keeper recordings. Answer each question after the voice finishes to unlock the woods. At the gate, switch off the light with F, crouch with C, and wait for the widow to leave. Enter a public GitHub link or use the sample. Choose Ghost for logic errors, Reaper for risky code, Skeleton for maintenance issues or Witch to hunt everything. Each character has two uses of their ability.
 
 Walk down the lantern path. The doors swing as you approach. Choose a room on the floor plan when you enter. The compass leads to your choice. At the north end of the hall, climb the central staircase, turn around at the landing and walk down either side of the upper balcony. Return by the same route.
 
@@ -17,12 +17,22 @@ Walk down the lantern path. The doors swing as you approach. Choose a room on th
 | WASD, Shift | Walk, sprint |
 | Mouse or arrow keys | Turn and look up or down. Drag if mouse capture isn't available. |
 | Click or E | Search the object under the crosshair |
-| Q | Use the character ability in a haunted room |
+| Q | Use a character ability |
+| J | Read the current room’s diary |
+| C | Toggle crouch |
+| F | Toggle the flashlight |
+| H | Hide near a wardrobe, guest bed or writing desk. Press again to leave |
 | M | Choose a destination on either floor |
 | B | Open the basket and read findings and remedies |
 | Escape | Pause, change sound and scare settings |
 
-Follow the room's riddle. When you aim at a searchable object its name appears. A correct search collects a finding. Searching an innocent object costs one candle once. You have four. Any matching curse can be collected out of order. Walls, floors and scenery without a search prompt are safe. The hunt ends when the basket is complete or all four candles go out. Scares include sudden sounds and faces. Reduced scares disables these and steadies lighting and movement.
+Follow the room's riddle. Ordinary inspections are safe. A cursed relic opens one of eight puzzles based on the finding type. The pursuit pauses during puzzles, but their own timers still run. Failures attract the hunter and drain sanity. A capture extinguishes one of four candles. Correct solutions add findings and remedies to the basket.
+
+The Corruption follows light, running and noisy doors. Rest with the flashlight on in cleared rooms to recover sanity. Low sanity can conceal cleared rooms on the map and create false exits. Reduced scares suppresses sudden apparitions but keeps the chase.
+
+Ghost can phase across a nearby room threshold but cannot hide. Reaper banishes the hunter and has heavy footsteps. Skeleton plays dead and makes extra noise. Witch reveals the current relic at the cost of a loud ritual.
+
+When the final soul is collected, reach the hatch at the foot of the stairs on the ground floor and press E. Run to the green screen and press E again within 15 seconds. The descent can be retried. The terminal has three endings determined by your choice and sanity. Its commands are entirely fictional and never write to a repository.
 
 ## Inventory and limits
 
