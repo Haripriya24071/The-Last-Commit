@@ -1,0 +1,345 @@
+@font-face {
+  font-family: Pirata;
+  src: url('/manor/PirataOne-Regular.ttf');
+}
+@font-face {
+  font-family: Fell;
+  src: url('/manor/Fell.ttf');
+}
+h2,
+.choose button strong {
+  font-family: Fell;
+}
+.story {
+  isolation: isolate;
+  background: #030605;
+  overflow: hidden;
+  padding-left: 8vw;
+}
+.story:before,
+.story:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--shot) center/cover;
+  animation: near 22s ease-in-out infinite alternate;
+}
+.story:after {
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #030404fa 1%, #010404bd 31%, transparent 74%),
+    linear-gradient(0deg, #0009, transparent 30%);
+  animation: none;
+}
+.story h2,
+.story h1,
+.forest h1 {
+  font: normal clamp(62px, min(9.3vw, 15vh), 166px)/0.87 Pirata;
+  text-transform: none;
+  letter-spacing: -0.035em;
+  color: #eee2c8;
+  margin: 0.2em 0;
+  animation: rise 1.1s both;
+}
+.story h2 {
+  font-size: clamp(46px, 6vw, 106px);
+  max-width: 47vw;
+}
+.story em,
+.forest em {
+  color: #d34b37;
+}
+.story p,
+.story small,
+.story button {
+  animation: rise 0.9s both;
+}
+.story p {
+  max-width: min(36vw, 490px);
+  font: clamp(17px, 1.62vw, 27px)/1.43 Georgia;
+  color: #cdbfaa;
+}
+.story small {
+  font: 15px Fell;
+  letter-spacing: 4px;
+  color: #d2a270;
+}
+.story .next,
+.forest form button,
+.locks button {
+  font: 22px Fell;
+  letter-spacing: 2px;
+  color: #ffe6bc;
+  border-block: 1px solid #98745288;
+  padding: 12px 20px;
+  background: linear-gradient(90deg, #8b2b225e, transparent);
+  margin: 12px 0;
+}
+.story .next:hover,
+.locks button:hover,
+.locks .lit {
+  background: #8e3229;
+  color: #fff;
+}
+.story nav {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  display: flex;
+  gap: 25px;
+}
+.story footer {
+  position: absolute;
+  bottom: 5%;
+  margin: 0;
+}
+.story i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  box-shadow: 0 0 7px 1px #fe5317;
+  background: #ffd3a3;
+  animation: ash 8s infinite linear;
+  pointer-events: none;
+}
+@keyframes ash {
+  0% {
+    transform: translate(0, 50px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(90px, -290px);
+    opacity: 0;
+  }
+}
+@keyframes near {
+  to {
+    transform: scale(1.07);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+.ritual,
+.terminal,
+.ending,
+.journal {
+  background: radial-gradient(ellipse, #161310fa, #040304eb 72%);
+  align-items: center;
+  text-align: center;
+  overflow: auto;
+  justify-content: safe center;
+  padding: 4vh 4vw;
+}
+.ritual h2,
+.journal h2 {
+  font: clamp(32px, 6vh, 72px) Pirata;
+  margin: 12px;
+}
+.entry,
+.journal p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font: italic clamp(16px, 2.6vh, 25px)/1.5 Georgia;
+  color: #c8ab8f;
+  max-width: 670px;
+}
+.ritual p {
+  color: #ffe6c5;
+  font: 21px Fell;
+  margin-bottom: 0;
+}
+.locks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.locks button {
+  font-size: clamp(20px, 2vw, 40px);
+  min-width: 50px;
+  text-align: center;
+  transform: none;
+}
+progress {
+  width: 280px;
+  height: 6px;
+  accent-color: #db5039;
+  margin: 12px;
+}
+.terminal {
+  background: repeating-linear-gradient(#020d09f5 0 2px, #03130ef5 2px 4px);
+  color: #8af0b8;
+  text-shadow: 0 0 10px #59ffae70;
+}
+.terminal h2,
+.terminal pre {
+  font: clamp(15px, 2.6vh, 24px)/1.6 monospace;
+  white-space: pre-wrap;
+  text-align: left;
+}
+.ending {
+  background:
+    linear-gradient(90deg, #000e, #000a),
+    url('/manor/eclipse.webp') center/cover;
+}
+.ending h2 {
+  font: clamp(50px, 9vw, 140px) Pirata;
+  animation: rise 2s both;
+}
+#vitals {
+  position: absolute;
+  top: 12%;
+  left: 4%;
+  font: 12px/1.8 monospace;
+  white-space: pre-line;
+  letter-spacing: 1px;
+  color: #c4d7ce;
+  text-shadow: 0 1px 4px black;
+}
+#vitals.danger {
+  color: #ff805d;
+}
+#tip {
+  width: 94%;
+  bottom: 3%;
+  font-size: 11px;
+}
+#directions {
+  bottom: 10%;
+  font-size: clamp(16px, 1.6vw, 24px);
+}
+#message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-aspect-ratio: 1/1) {
+  .story p,
+  .story h2 {
+    max-width: 85vw;
+  }
+  .story:before {
+    background-position: 67% center;
+  }
+  .story:after {
+    background: #0009;
+  }
+  .story {
+    overflow: auto;
+    justify-content: safe center;
+  }
+  .story footer {
+    position: static;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story *,
+  .story:before {
+    animation: none !important;
+  }
+}
+#root.slats:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    #070504f9 0 5vh,
+    #231610 5.1vh,
+    transparent 5.3vh 8vh
+  );
+  z-index: -1;
+}
+.story.title small.advice {
+  font: 10px monospace;
+  letter-spacing: 1.4px;
+  color: #b99b82;
+  margin-top: 10px;
+}
+.recording:before {
+  background-position: 80% center;
+  inset: 0 0 0 28%;
+  animation: none;
+}
+.recording:after {
+  background:
+    linear-gradient(90deg, #040504 25%, #050505e8 35%, #06050530 84%),
+    linear-gradient(#01030177, transparent 36%, #040505a8);
+}
+.recording h2 {
+  max-width: 60vw;
+  font-size: clamp(38px, 6.4vw, 116px);
+  margin: 3vh 0;
+}
+.recording .speaker {
+  font: 15px Fell;
+  color: #bb9073;
+  letter-spacing: 2px;
+}
+.recording p {
+  min-height: 4.4em;
+  max-width: 38vw;
+  font-style: italic;
+  animation: none;
+  color: #fff3dd;
+}
+.recording progress {
+  width: 36vw;
+  height: 5px;
+  margin: 0 0 10px;
+  accent-color: #bf5844;
+}
+.transport {
+  display: flex;
+  gap: 1.7vw;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.transport button {
+  font: 15px Fell;
+  color: #ddba96;
+  animation: none;
+  letter-spacing: 1px;
+}
+.transport .answer {
+  border-bottom: 1px solid #a85b41;
+  font-size: 19px;
+  color: #f3ddae;
+}
+.transport button:hover {
+  color: #ff8057;
+  transform: none;
+}
+@media (max-width: 710px) {
+  .recording p,
+  .recording h2 {
+    max-width: 84vw;
+  }
+  .recording progress {
+    width: 78vw;
+  }
+  .recording:after {
+    background: #000b;
+  }
+  .transport {
+    gap: 16px;
+  }
+  .recording {
+    overflow: auto;
+    justify-content: safe center;
+  }
+}
