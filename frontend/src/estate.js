@@ -532,11 +532,14 @@ export function landing(host) {
 }
 export function roomHistory(room) {
   const g = room.g
+  room.paintings = []
   clutter(g, room.index)
   for (let k of [-1, 1]) {
     const side = group(g, k * 2.72, 0, -3.38, (-k * pi) / 2)
     if (room.theme !== 2)
-      picture(side, room.index + (k === 1 ? 1 : 0), 0, 2.61, 0.065, 1.06, 1.35, k * 0.07)
+      room.paintings.push(
+        picture(side, room.index + (k === 1 ? 1 : 0), 0, 2.61, 0.065, 1.06, 1.35, k * 0.07)
+      )
   }
   if (room.theme === 1 || room.theme === 4) room.remains = remains(g, -0.83, -3.56, -0.33)
   if (room.theme === 5) {
