@@ -1,0 +1,93 @@
+[
+  {
+    "title": "The inheritance",
+    "art": "family.jpg",
+    "cues": [
+      [
+        0.22,
+        "My name is Eleanor Blackthorn. I was the last keeper of this house."
+      ],
+      [
+        4.53,
+        "Last night I heard my little sister calling from inside the walls."
+      ],
+      [
+        8.61,
+        "We buried her in eighteen ninety three."
+      ],
+      [
+        11.07,
+        "Now the house has found your code. Each folder will become a room."
+      ]
+    ],
+    "duration": 15.2
+  },
+  {
+    "title": "The widow",
+    "art": "eclipse.webp",
+    "cues": [
+      [
+        0.22,
+        "There is a woman at the gate. Do not let her see your light."
+      ],
+      [
+        3.64,
+        "Press F to turn it off. Then press C to crouch."
+      ],
+      [
+        7.36,
+        "Inside, she follows the sound of your feet. Press H by a wardrobe to hide."
+      ],
+      [
+        12.47,
+        "Four candles. Each time she catches you, one goes out."
+      ]
+    ],
+    "duration": 16.49
+  },
+  {
+    "title": "The bargain",
+    "art": "widow.jpg",
+    "cues": [
+      [
+        0.22,
+        "Every bug binds a soul to an object. Press J to read my diary."
+      ],
+      [
+        4.8,
+        "Follow the clue. Solve the puzzle. Bring the souls to the basement."
+      ],
+      [
+        8.93,
+        "When the last door opens, run to the computer."
+      ],
+      [
+        12.27,
+        "It will ask you to set us free. Remember who else is listening."
+      ]
+    ],
+    "duration": 16.36
+  },
+  {
+    "title": "Gate",
+    "art": "",
+    "cues": [
+      [
+        0.22,
+        "Stop. She can see you. Cut the light, and get down."
+      ]
+    ],
+    "duration": 4.27
+  },
+  {
+    "title": "Pass",
+    "art": "",
+    "cues": [
+      [
+        0.22,
+        "Stay low. Go through the gate. Now."
+      ]
+    ],
+    "duration": 3.29
+  }
+]
