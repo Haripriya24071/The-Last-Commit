@@ -28,6 +28,8 @@ const glass = new T.TextureLoader().load(
 )
 glass.repeat.set(0.165, 0.39)
 glass.offset.set(0.43, 0.28)
+const mirrorFace = new T.TextureLoader().load('/manor/widow.jpg')
+mirrorFace.colorSpace = T.SRGBColorSpace
 const paper = surface('decrepit_wallpaper'),
   plaster = surface('damaged_plaster'),
   parquet = surface('old_wooden_floor_01', 2, 3)
@@ -355,6 +357,29 @@ export function manor(scene) {
     label('T H E   B L A C K T H O R N S    ·    1 8 9 3', 0, 4.99, -10.56, 2.37)
     bake(stair)
     stairPhoto = landing(stair)
+    const soul = new T.TextureLoader().load('/manor/souls.jpg')
+    soul.colorSpace = T.SRGBColorSpace
+    soul.repeat.set(0.247, 0.98)
+    const canvas = new T.Mesh(
+      new T.PlaneGeometry(1.85, 2.72),
+      new T.MeshBasicMaterial({ map: soul, transparent: true, opacity: 0, depthWrite: false })
+    )
+    canvas.position.z = 0.084
+    stairPhoto.add(canvas)
+    stairPhoto.userData.curse = canvas.material
+    const hatch = group(0, 0.022, 1.55)
+    parent = hatch
+    box(0, 0, 0, 1.85, 0.035, 2.32, wood, flaking)
+    for (const k of [-1, 1]) {
+      box(k * 0.83, 0.023, 0, 0.08, 0.03, 2.32, black)
+      box(0, 0.023, k * 0.9, 1.85, 0.04, 0.093, black)
+      box(k * 0.91, 0.047, 0, 0.034, 0.024, 2.3, 0xf1491a, null, true)
+    }
+    tube(0, 0.041, 0.52, 0.117, 0.065, gold)
+    label('B A S E M E N T', 0, 0.079, 0, 1.28)
+    hatch.children.at(-1).rotation.x = -pi / 2
+    hatch.visible = false
+    stairPhoto.userData.hatch = hatch
     parent = scene
   }
   const names = {
@@ -501,6 +526,17 @@ export function manor(scene) {
         }
       }
     }
+    // A louvered wardrobe against the wall on the latch side.
+    for (let k of [-1, 1]) {
+      box(1.9 + k * 0.595, 1.28, -0.53, 0.087, 2.56, 0.78, wood, grain)
+      box(1.9 + k * 0.304, 1.27, -0.91, 0.596, 2.34, 0.069, wood, grain)
+      box(1.9 + k * 0.304, 1.27, -0.954, 0.48, 2.09, 0.027, 0x36231d, flaking)
+      for (let i = 0; i < 12; i++)
+        box(1.9 + k * 0.304, 1.23 + 0.073 * i, -0.98, 0.45, 0.036, 0.04, wood, grain)
+      orb(1.9 + k * 0.072, 1.06, -1, 0.038, 0.038, 0.047, gold)
+    }
+    for (let y of [0.09, 2.5]) box(1.9, y, -0.55, 1.37, 0.16, 0.91, wood, grain)
+    room.blocks.push([1.9, -0.54, 1.24, 0.88])
     bake(g)
     roomHistory(room)
     prop(g, 'table', 0, 0, -6.54, 2.91, 0.92, 1.09)
@@ -549,6 +585,37 @@ export function manor(scene) {
         if (m.isMesh) m.userData.target = t
       })
     })
+    room.ink = shape(new T.PlaneGeometry(5.42, 7.66), 0x0d100f, 0, 0.07, -4)
+    room.ink.rotation.x = -pi / 2
+    room.ink.material = new T.MeshStandardMaterial({
+      color: 0x100911,
+      roughness: 0.13,
+      metalness: 0.32,
+      transparent: true,
+      opacity: 0.83
+    })
+    room.falseExit = shape(new T.PlaneGeometry(1.92, 3.04), 0xc1ced9, 0, 1.55, -0.33, glass, true)
+    for (const o of [room.ink, room.falseExit]) {
+      o.visible = false
+      o.raycast = () => {}
+      o.castShadow = false
+    }
+    const mirror = room.targets.find((t) => t.id === 'mirror')
+    if (mirror) {
+      const o = (room.mirror = shape(
+        new T.CircleGeometry(0.394, 40),
+        0xa99e98,
+        2.365,
+        1.88,
+        mirror.item.position.z,
+        mirrorFace,
+        true
+      ))
+      o.scale.y = 1.57
+      o.rotation.y = -pi / 2
+      o.visible = false
+      o.raycast = () => {}
+    }
     room.haunt = hauntRoom(room)
     let shuffled = room.targets.slice()
     for (let b of room.items) {
@@ -566,6 +633,12 @@ export function manor(scene) {
     entrance,
     targets,
     flames,
+    curse(index, fraction, lockdown) {
+      const m = stairPhoto.userData.curse
+      m.map.offset.x = 0.25 * index
+      m.opacity = Math.max(0, fraction - 0.22)
+      stairPhoto.userData.hatch.visible = lockdown
+    },
     disturb(pos, plan, now, soft, noise) {
       if (soft || !plan) return
       for (let hall of wings) {
