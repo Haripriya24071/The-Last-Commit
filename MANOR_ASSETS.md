@@ -62,3 +62,13 @@
 ## Original game assets
 
 The character portraits, fictional family photograph, six archive photographs, apparition faces, six window apparitions, weathered stone, Gothic windows, bare oak, ivy and distressed runner texture were generated for the game with OpenAI image generation. The character selection and apparition close-ups use 2D artwork. The dried flowers, shrouds, lettering, stains, cobwebs and loose papers are generated in the 3D scene. The breathing, impacts, bookfalls, pounding, funeral bell, clock ticks, cage rattles, paper rustle and two vocal stingers were synthesized for the game.
+
+## Prologue and pursuit
+
+The eclipse prologue artwork was generated with OpenAI image generation. The hunter uses a procedural 3D gown, articulated arms and a modeled face textured with the widow artwork. The terminal and basement geometry are procedural.
+
+[Pirata One](https://github.com/google/fonts/tree/main/ofl/pirataone) and [IM Fell English SC](https://github.com/google/fonts/tree/main/ofl/imfellenglishsc) are distributed with their SIL Open Font Licenses in frontend/public/manor.
+
+## Keeper recordings
+
+Eleanor Blackthorn's five English voice tracks were synthesized locally using Piper and the [Cori high voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori/high), trained on public domain LibriVox recordings. The script, cue times and credits are bundled with the game. Playback uses local MP3 files.
