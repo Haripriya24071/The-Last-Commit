@@ -1,14 +1,14 @@
 export const height = 4.6
 export const roles = [
-  ['ghost', 'Ghost', 'Logic bugs', 'Spectral sense points toward the hiding place.'],
-  ['reaper', 'Reaper', 'Risky code', 'Mark of death rules out one innocent object.'],
+  ['ghost', 'Ghost', 'Logic bugs', 'Phase through doors for 7s and sense a curse. Cannot hide.'],
+  ['reaper', 'Reaper', 'Risky code', 'Banish her for 17s. Heavy footsteps carry farther.'],
   [
     'skeleton',
     'Skeleton',
     'Dead and tangled code',
-    'Bone reading gives the initials of the hiding place.'
+    'Play dead for 6s to lose her. Your bones rattle.'
   ],
-  ['witch', 'Witch', 'All findings', 'Second sight reveals a hiding place for four seconds.']
+  ['witch', 'Witch', 'All findings', 'Reveal a relic for 10s. Your ritual draws her near.']
 ]
 export function makePlan(data, role) {
   const rooms = [],
@@ -67,7 +67,7 @@ export function locate(plan, pos) {
   return plan.rooms.find((r) => r.floor === floor && r.k * pos.x > 3 && Math.abs(pos.z - r.z) < 3)
 }
 // A continuous ramp follows the visible treads. The upper balcony wraps around the stairwell.
-export function walkable(plan, x, z, level, front) {
+export function walkable(plan, x, z, level, front, phase = false) {
   const a = Math.abs(x),
     s = -z - plan.depth
   if (z > 0.4) {
@@ -100,7 +100,8 @@ export function walkable(plan, x, z, level, front) {
       q.k * x > 0 &&
       Math.abs(z - q.z) < (a < 3.42 ? 0.73 : 2.38)
   )
-  if (!r || a > 10.38 || ((r.door?.open ?? 0) < 0.72 && a > 2.67 && a < 3.29)) return false
+  if (!r || a > 10.38 || (!phase && (r.door?.open ?? 0) < 0.72 && a > 2.67 && a < 3.29))
+    return false
   const u = (z - r.z) * r.k,
     v = 3 - a
   return !(r.blocks || []).some(
