@@ -1,3 +1,8 @@
+import { recording } from './recording'
+import { gate } from './gate'
+import './chapter.css'
+import { predator, crypt, widow } from './corruption'
+import { ritual, diary, curse } from './ritual'
 import * as T from 'three'
 import sample from './house.json'
 import { manor } from './manor'
@@ -154,6 +159,8 @@ function button(s, fn, host = menu) {
 }
 function show(state, title, sub) {
   dread.hide()
+  stats.hidden = true
+  root.classList.remove('slats')
   mode = state
   keys = {}
   drag = false
@@ -193,6 +200,7 @@ function options() {
 }
 function start(error = '', url = '') {
   show('forest', '', 'October 31   /   Blackthorn Woods')
+  button('← Story', () => story())
   const form = put('form')
   const input = put('input', '', form)
   input.placeholder = 'github.com/owner/repository'
@@ -267,11 +275,12 @@ function choose(data, findings) {
       role = choice
       plan = makePlan(data, id)
       world.construct(plan)
+      enemy = predator(scene, plan)
       pitch = 0.228
       selected = plan.rooms.find((r) => r.items.length)
       sound(523, 98, 0.88)
       play()
-      say('Follow the lanterns. Approach the front doors.')
+      say('Eleanor’s warning   ·   Do not let her see your light.')
     })
     b.disabled = !count
     put('strong', title, b)
@@ -282,7 +291,9 @@ function choose(data, findings) {
   button('←   Return to the woods', () => start())
 }
 function play() {
+  if (!entered) sentry.resume(quiet)
   mode = 'walk'
+  focus = null
   keys = {}
   menu.hidden = true
   for (let n of [hud, dot, tip, directions, lives, message]) n.hidden = false
@@ -294,14 +305,15 @@ function play() {
   } catch {}
 }
 function pause() {
+  if (!entered) sentry.pause()
   show('pause', 'The house waits', 'Your candles are safe')
   put(
     'p',
-    'WASD walk · Shift run · Mouse or arrows look · Click or E search · M map · B basket · Q ability'
+    'WASD walk · Shift sprint · C crouch · F light · H hide near desk · J diary · E inspect · M map · B basket · Q ability · Rest in cleared rooms with light on.'
   )
   button('Resume', play)
   button('Open basket', () => basket(false))
-  if (entered) button('Floor plan', openMap)
+  if (entered && !basement) button('Floor plan', openMap)
   options()
   button('Leave this hunt', () => location.reload())
 }
@@ -311,7 +323,10 @@ function basket(end) {
     end ? (life ? 'The curse is lifted' : 'The house keeps you') : 'Field basket',
     found.length + ' / ' + plan.total + ' findings   ·   ' + role[1]
   )
-  button(end ? 'Play again' : 'Back to the hunt', end ? () => location.reload() : play)
+  button(
+    end || endingTitle ? 'Play again' : 'Back to the hunt',
+    end || endingTitle ? () => location.reload() : play
+  )
   const page = put('article')
   if (!found.length)
     put('p', 'Empty. Follow the riddle in each room and search the furniture.', page)
@@ -376,7 +391,14 @@ function openMap() {
         }
         let room =
           plan.rooms[row * 2 + (k > 0 ? 1 : 0) + mapFloor * Math.ceil(plan.rooms.length / 2)]
-        if (!room || room.floor !== mapFloor) {
+        if (
+          !room ||
+          room.floor !== mapFloor ||
+          (game.mind < 35 &&
+            room !== current &&
+            room.items.length === room.found &&
+            room !== selected)
+        ) {
           put('div', '', table)
           continue
         }
@@ -416,54 +438,436 @@ function openMap() {
 function currentTarget(room) {
   return room?.targets?.find((t) => !t.done && t.bug)
 }
-function cast() {
-  const r = locate(plan, pos),
-    t = currentTarget(r)
-  if (!t || !charges) {
-    say(charges ? 'Find a haunted room first.' : 'Both charges are spent.')
+const vision = widow(scene)
+const sentry = gate(vision)
+const stats = put('div', '', root)
+stats.id = 'vitals'
+stats.hidden = true
+let enemy, puzzle, basement, lastRoom, endingTitle
+const game = {
+  mind: 100,
+  energy: 100,
+  light: true,
+  crouch: false,
+  hidden: false,
+  dead: 0,
+  phase: 0,
+  noise: 0,
+  alert: '',
+  final: false,
+  left: 15
+}
+function story() {
+  recording({ show, menu, put, button, audioOn, sound, start, options, muted: () => quiet })
+}
+function journal() {
+  const room = locate(plan, pos),
+    target = currentTarget(room)
+  show('journal', room?.name || 'Keeper’s diary', room ? '/' + room.folder : '31 October 1893')
+  put(
+    'p',
+    game.final
+      ? 'The last door is beneath the main staircase. Reach its foot on the ground floor.'
+      : target
+        ? diary(target.bug) + '\n\n“' + target.hint + '”'
+        : room
+          ? 'This room is quiet. Rest under the candlelight.'
+          : 'Choose a folder on the map. Enter its room to reveal the next diary entry.'
+  ).className = 'entry'
+  button('Close diary   /   J', play)
+}
+function hurt(reason) {
+  if (!life) return
+  life--
+  game.mind = Math.max(10, game.mind - 17)
+  game.hidden = false
+  game.dead = 0
+  game.phase = 0
+  game.noise = 0
+  enemy.banish(9)
+  say(reason + '   ·   One candle lost')
+  if (!life) {
+    basket(true)
     return
   }
-  const id = role[0]
-  if (id === 'reaper') {
-    let innocent = r.targets.find((o) => !o.bug && !o.done)
-    if (!innocent) {
-      say('No innocent objects left.')
+  fright()
+}
+function cast() {
+  if (!charges || !entered || basement || game.hidden || game.dead > 0 || game.phase > 0) return
+  const room = locate(plan, pos),
+    id = role[0]
+  if (id === 'ghost') {
+    game.phase = 7
+    spellUntil = time + 7
+    const adjacent =
+      room ||
+      plan.rooms.find(
+        (r) => r.floor * height === level && Math.abs(r.z - pos.z) < 3.2 && pos.x * r.k > 0.75
+      )
+    if (adjacent) {
+      pos.x = room ? adjacent.k * 1.1 : adjacent.k * 4.36
+      pos.z = adjacent.z
+      yaw = (adjacent.k * (room ? 1 : -1) * Math.PI) / 2
+    }
+    say('Veil lifted   ·   Cross the walls unseen')
+  } else if (id === 'reaper') {
+    enemy.banish(17)
+    game.noise = 0
+    dread.play('knell', 0.43)
+    say('Scythe raised   ·   She is banished for 17 seconds')
+  } else if (id === 'skeleton') {
+    game.dead = 6
+    enemy.banish(7)
+    say('Playing dead   ·   Wait for her to pass')
+  } else {
+    if (!currentTarget(room)) {
+      say('Cast your ritual in a cursed room.')
       return
     }
-    innocent.done = true
-    say(innocent.name + ' is innocent. It can no longer harm you.')
-  } else if (id === 'skeleton')
-    say(
-      'The bones read   ' +
-        t.name
-          .split(' ')
-          .map((w) => w[0].toUpperCase() + '…')
-          .join(' ')
-    )
-  else spellUntil = time + 4
+    spellUntil = time + 10
+    game.noise = 35
+    say('Ritual cast   ·   She heard you')
+  }
   charges--
   sound(218, 784, 0.7)
 }
-function inspect() {
-  if (mode !== 'walk' || !life || !focus || focus.done || time - lastAction < 0.42 || dread.active)
-    return
-  lastAction = time
-  let t = focus
-  t.done = true
-  if (!t.bug) {
-    life--
-    fright()
-    say('Nothing here. One candle extinguished.')
-    if (!life) setTimeout(() => basket(true), 1360)
+function hide() {
+  if (game.hidden) {
+    game.hidden = false
+    game.light = false
+    pos.copy(game.returnTo)
     return
   }
-  found.push(t)
-  t.room.found++
-  sound(523, 1046, 0.8)
-  sound(780, 787, 1.2)
-  say('In the basket   /   ' + t.bug.file + '   #' + t.bug.line)
-  if (!currentTarget(t.room)) selected = plan.rooms.find((r) => r.found < r.items.length)
-  if (found.length === plan.total) basket(true)
+  if (role[0] === 'ghost') {
+    say('Ghosts cannot hide. Use Q to phase.')
+    return
+  }
+  const shelter = locate(plan, pos)
+  const bed = shelter?.theme === 5 && Math.abs(pos.x) < 6.4
+  const wardrobe = shelter && Math.abs(pos.x) < 5.5 && !bed
+  if (!wardrobe && !bed && (!shelter || Math.abs(pos.x) < 7.1)) {
+    say('H near the wardrobe by the door, the bed, or the desk.')
+    return
+  }
+  game.light = false
+  game.hidden = true
+  game.returnTo = pos.clone()
+  const r = locate(plan, pos)
+  game.wardrobe = wardrobe
+  if (wardrobe) {
+    pos.set(r.k * 4.05, level + 1.57, r.z + 1.88 * r.k)
+    yaw = (-r.k * Math.PI) / 2
+    pitch = 0
+    return
+  }
+  if (bed) {
+    pos.set(r.k * 4.82, level + 0.21, r.z - 1.95 * r.k)
+    yaw = r.k > 0 ? Math.PI : 0
+    pitch = 0.06
+    return
+  }
+  pos.set(r.k * 9.46, level + 0.49, r.z)
+  yaw = (r.k * Math.PI) / 2
+  pitch = 0
+}
+function inspect() {
+  if (mode !== 'walk' || !life || game.hidden || game.dead > 0 || dread.active) return
+  if (basement) {
+    if (pos.z < -10) terminal()
+    else say('Run to the green screen.')
+    return
+  }
+  if (game.final) {
+    if (atHatch()) descend()
+    else say('Reach the foot of the main staircase.')
+    return
+  }
+  if (!focus || focus.done || time - lastAction < 0.38) return
+  lastAction = time
+  const t = focus
+  if (!t.bug) {
+    say('Nothing bound here.   ·   ' + (currentTarget(t.room)?.hint || 'Room cleared.'))
+    return
+  }
+  show(
+    'ritual',
+    t.name,
+    t.bug.file + '   /   ' + (t.bug.line ? 'Line ' + t.bug.line : 'Repository root')
+  )
+  puzzle = ritual(t.bug, {
+    put,
+    button,
+    sound,
+    soft,
+    leave: play,
+    fail() {
+      play()
+      game.noise = 32
+      game.mind = Math.max(0, game.mind - 14)
+      say('The seal broke. She heard you.')
+      fright()
+    },
+    win() {
+      t.done = true
+      found.push(t)
+      t.room.found++
+      game.mind = Math.min(100, game.mind + 7)
+      sound(523, 1046, 0.8)
+      if (!currentTarget(t.room)) selected = plan.rooms.find((r) => r.found < r.items.length)
+      show('journal', 'Soul recovered', t.bug.file + '   /   Line ' + t.bug.line)
+      put('p', t.bug.explanation + '\n\n' + t.bug.suggestion).className = 'entry'
+      const final = found.length === plan.total
+      if (final)
+        put(
+          'p',
+          'The front doors have sealed. Get to the foot of the main stairs downstairs. Press E to descend, then run to the terminal.'
+        )
+      button(final ? 'Begin the last escape →' : 'Return to the hunt →', () => {
+        play()
+        if (final) {
+          game.final = true
+          game.light = true
+          game.crouch = false
+          game.energy = 100
+          game.phase = 0
+          enemy.banish(4)
+          dread.play('slam', 0.75)
+          say('LOCKDOWN   ·   Get downstairs')
+        }
+      })
+    }
+  })
+}
+function atHatch() {
+  return level === 0 && Math.abs(pos.x) < 1.86 && Math.abs(pos.z + plan.depth) < 2.65
+}
+function descend() {
+  stats.hidden = false
+  lives.hidden = true
+  basement ??= crypt()
+  enemy.banish(60)
+  game.left = 15
+  pos.set(0, 1.62, 0.1)
+  yaw = 0
+  pitch = -0.21
+  game.dead = 0
+  game.hidden = false
+  game.crouch = false
+  keys = {}
+  until = 0
+  mark.visible = false
+  dread.play('pounding', 0.6)
+}
+function end(title, text) {
+  endingTitle = title
+  show('ending', title, 'The Last Commit    /    ' + found.length + ' souls')
+  put('p', text)
+  button('Review findings', () => basket(false))
+  button('Play again', () => location.reload())
+}
+function terminal() {
+  show('terminal', 'BLACKTHORN   //   LOCAL SIMULATION', 'Basement   ·   fictional terminal')
+  put(
+    'pre',
+    '> git status\n' +
+      found.length +
+      ' corrupted souls recovered.\n1 remaining presence detected.\n\n> git commit -m "The Last Commit"\n\nRelease everyone, including the presence? [Y/N]'
+  )
+  button('[ Y ]   Release everyone', () => decide(true))
+  button('[ N ]   Seal the house', () => decide(false))
+}
+function decide(yes) {
+  if (mode !== 'terminal') return
+  if (yes)
+    end(
+      'The last passenger',
+      'The family walked out into the dawn. Somewhere in your repository, a new author has started typing.'
+    )
+  else if (game.mind >= 60)
+    end(
+      'The keeper',
+      'You recognize your own handwriting. You seal the widow inside and guide the family out through the walls. No message follows you home.'
+    )
+  else
+    end(
+      'The inheritance',
+      'The door seals from outside. You take up the pen and begin a letter to the next person who opens this house.'
+    )
+}
+function cellarFrame(dt) {
+  game.left -= dt
+  stats.hidden = false
+  lives.hidden = true
+  basement.update(time, game.left, pos, soft)
+  renderer.render(basement.scene, camera)
+  hud.textContent = 'The basement'
+  stats.textContent = 'LOCKDOWN   ' + Math.ceil(game.left) + ' s'
+  stats.className = 'danger'
+  directions.textContent =
+    pos.z < -10 ? 'E   ·   Connect to the terminal' : 'Run down the stairs to the green terminal'
+  tip.textContent = 'WASD    ·    Shift to run'
+  message.textContent = ''
+  if (game.left <= 0) {
+    show('ending', 'Too late', 'The Corruption reached the terminal')
+    button('Retry the descent', () => {
+      descend()
+      play()
+    })
+    button('Start over', () => location.reload())
+  }
+}
+function survive(dt, room) {
+  stats.hidden = false
+  world.curse(roles.indexOf(role), found.length / plan.total, game.final)
+  root.classList.toggle('slats', !!(game.hidden && game.wardrobe))
+  if (lastRoom !== room && lastRoom?.falseExit) lastRoom.falseExit.visible = false
+  if (room !== lastRoom) {
+    if (room) {
+      room.visits = (room.visits || 0) + 1
+      if (
+        !soft &&
+        !game.final &&
+        room.visits > 1 &&
+        room.found === room.items.length &&
+        room.items.length &&
+        !room.returned
+      ) {
+        room.returned = true
+        game.noise = 22
+        game.mind = Math.max(0, game.mind - 9)
+        dread.trigger(2, soft)
+        say('The room remembers you. Light your torch to drive her out.')
+      }
+      if (!room.read && currentTarget(room)) {
+        const b = currentTarget(room).bug
+        room.read = true
+        say(
+          '“They buried it in ' +
+            b.file +
+            ', line ' +
+            b.line +
+            '. It knows you’re here.”\nJ   Read the diary'
+        )
+      }
+    }
+    lastRoom = room
+  }
+  game.phase = Math.max(0, game.phase - dt)
+  game.dead = Math.max(0, game.dead - dt)
+  const safe =
+    !game.final && (pos.z > 0 || (room && room.found === room.items.length && game.light))
+  game.safe = !!safe
+  vision.root.visible = false
+  if (room && room.targets && !game.hidden && !game.final) {
+    const leak = room.targets.find((t) => t.bug && !t.done && curse(t.bug) === 'flood')
+    if (leak) {
+      room.water = (room.water || 0) + dt
+      room.ink.visible = true
+      room.ink.position.y = Math.min(0.67, 0.08 + room.water * 0.012) + 0.018 * Math.sin(time * 3)
+      if (room.water > 42) {
+        game.noise = 19
+        room.water = 0
+        say('The pipe burst. She heard it.')
+      }
+    } else room.ink.visible = false
+    if (room.mirror) room.mirror.visible = !soft && (game.mind < 45 || game.alert === 'HUNTED')
+    room.falseExit.visible = !!(!soft && !room.looped && game.mind < 55)
+    if (room.falseExit.visible && Math.abs(pos.x) < 3.5 && room.entered) {
+      room.looped = true
+      room.falseExit.visible = false
+      pos.set(6 * room.k, level + 1.62, room.z)
+      yaw = (room.k * Math.PI) / 2
+      dread.play('pounding', 0.47)
+      say('That was the way out. Try again.')
+    }
+  }
+  if (!game.light) {
+    beam.intensity = 0
+    torch.intensity = 0.32
+  }
+  if (game.final) {
+    world.flames.forEach((f) => (f.visible = false))
+    lamps.forEach((l) => (l.intensity *= 0.11))
+  }
+  if (!entered) {
+    sentry.update({ pos, game, dt, time, quiet, soft, tip, directions, message, stats })
+    if (sentry.passed()) {
+      stats.className = ''
+      directions.textContent = 'Stay low. Go through the gate. Now.'
+      message.textContent = ''
+    }
+    return
+  }
+  if (game.hidden && !room) game.hidden = false
+  const at = new v(pos.x, level, pos.z)
+  game.alert = pos.z > 0 ? '' : enemy.step(dt, time, at, room, game, dread.play, soft)
+  enemy.root.visible = enemy.root.visible && pos.z <= 0
+  game.noise = Math.max(0, game.noise - dt * 8)
+  if (!soft && game.mind < 55 && time > (game.fakeStep || 0)) {
+    game.fakeStep = time + 5 + Math.random() * 9
+    dread.play('slam', 0.15, 0.48)
+  }
+  if (game.alert === 'caught') {
+    hurt('She caught you')
+    return
+  }
+  game.mind = T.MathUtils.clamp(
+    game.mind +
+      dt *
+        (safe ? 6 : game.hidden ? 1 : game.alert === 'HUNTED' ? -2.6 : game.light ? -0.18 : -0.84),
+    0,
+    100
+  )
+  if (!soft && game.mind < 45) {
+    const echo = Math.sin(time * 1.71)
+    if (echo > 0.78 && !room && level === 0 && pos.z > -plan.depth + 4) {
+      vision.root.visible = true
+      vision.root.position.set(0, 0, pos.z - 3.6)
+      vision.pose(time, true)
+    }
+    camera.rotation.z = 0.025 * Math.sin(2 * time)
+    if (Math.sin(time * 0.86) > 0.94 && time > until) {
+      dread.play('inhale', 0.47, 0.63)
+      say('Someone is breathing behind you.')
+    }
+  }
+  if (!soft && room?.paintings)
+    for (const frame of room.paintings) {
+      frame.rotation.y = T.MathUtils.clamp((pos.z - room.z) * room.k * 0.18, -0.27, 0.27)
+    }
+  if (!soft && room?.targets) {
+    for (const t of room.targets) {
+      if (t.id === 'chair') t.item.rotation.z = 0.058 * Math.sin(time * 2.9)
+    }
+  }
+  stats.className = game.alert || game.mind < 35 ? 'danger' : ''
+  stats.textContent =
+    'SANITY ' +
+    Math.ceil(game.mind) +
+    '    STAMINA ' +
+    Math.ceil(game.energy) +
+    '\n' +
+    (game.hidden
+      ? 'HIDDEN   ·   H to emerge'
+      : game.dead
+        ? 'PLAYING DEAD'
+        : game.phase
+          ? 'PHASING'
+          : game.alert || (safe ? 'SANCTUARY' : game.light ? 'LIGHT ON' : 'LIGHT OFF'))
+  if (game.final) {
+    directions.textContent = atHatch()
+      ? 'E   ·   Descend to the basement'
+      : room
+        ? 'Return to the hall'
+        : level > 0
+          ? 'Descend the main stairs   ·   Use the side landing'
+          : bearing(0, -plan.depth) + '   Basement beneath the stairs'
+  } else if (room && !currentTarget(room))
+    directions.textContent = game.light
+      ? 'Sanctuary   ·   Stay to recover sanity   /   M to choose a room'
+      : 'F   ·   Light the room to recover sanity'
+  if (game.hidden || game.dead > 0)
+    directions.textContent = game.hidden ? 'H   ·   Leave cover' : 'Stay still…'
 }
 document.onpointerlockchange = () => {
   if (!document.pointerLockElement && mode === 'walk' && life) pause()
@@ -492,6 +896,17 @@ onmousemove = (e) => {
 }
 onkeydown = (e) => {
   if (e.repeat || !life) return
+
+  if (mode === 'terminal' && ['KeyY', 'KeyN'].includes(e.code)) decide(e.code === 'KeyY')
+  if (mode === 'ritual' && e.code === 'Escape') {
+    puzzle.back()
+    return
+  }
+  if (mode === 'journal' && ['Escape', 'KeyJ'].includes(e.code)) {
+    menu.querySelector('button').click()
+    return
+  }
+  if (endingTitle) return
   if (
     (mode === 'map' && ['KeyM', 'Escape'].includes(e.code)) ||
     (mode === 'basket' && ['KeyB', 'Escape'].includes(e.code))
@@ -502,9 +917,19 @@ onkeydown = (e) => {
   if (mode !== 'walk') return
   keys[e.code] = 1
   if (e.code === 'Escape') pause()
+  if (e.code === 'KeyE') inspect()
+  if (basement || mode !== 'walk') return
+  if (e.code === 'KeyH' && entered && !game.final && !game.dead) {
+    hide()
+    return
+  }
+  if (game.hidden || game.dead) return
+  if (e.code === 'KeyF') game.light = !game.light
+  if (e.code === 'KeyC') game.crouch = !game.crouch
+  if (e.code === 'KeyJ') journal()
   if (e.code === 'KeyB' || e.code === 'KeyG') basket(false)
   if (e.code === 'KeyM') openMap()
-  if (e.code === 'KeyE') inspect()
+
   if (e.code === 'KeyQ') cast()
 }
 onkeyup = (e) => (keys[e.code] = 0)
@@ -512,25 +937,68 @@ function move(dt) {
   const axis = (a, b) => (keys[a] || 0) - (keys[b] || 0)
   yaw += axis('ArrowLeft', 'ArrowRight') * dt * 2
   pitch = T.MathUtils.clamp(pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.6, -1.48, 1.48)
+  if (game.hidden) return
+  if (game.dead > 0) {
+    pos.y = level + 0.23
+    return
+  }
+  const sprint =
+    (keys.ShiftLeft || keys.ShiftRight) &&
+    !game.crouch &&
+    game.energy > 1 &&
+    (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD)
+  game.energy = T.MathUtils.clamp(game.energy + dt * (sprint ? -15 : 9), 0, 100)
   const delta = new v(axis('KeyD', 'KeyA'), 0, axis('KeyS', 'KeyW'))
     .normalize()
     .applyAxisAngle(new v(0, 1, 0), yaw)
-    .multiplyScalar(dt * (keys.ShiftLeft ? 4.9 : 3.15))
+    .multiplyScalar(dt * (sprint ? 5.3 : game.crouch ? 1.54 : 3.15))
+  if (basement) {
+    pos.add(delta)
+    pos.x = T.MathUtils.clamp(pos.x, -1.44, 1.44)
+    pos.z = T.MathUtils.clamp(pos.z, -11.38, 0.4)
+    if (pos.z < -8 && pos.z > -10.95) pos.x = T.MathUtils.clamp(pos.x, -0.77, 0.61)
+    pos.y = 1.62 - T.MathUtils.clamp(-pos.z * 0.49, 0, 2.66)
+    return
+  }
   const before = pos.clone()
   for (const axis of ['x', 'z']) {
     const next = pos.clone()
     next[axis] += delta[axis]
-    if (walkable(plan, next.x, next.z, level, world.entrance.open)) {
+    if (!entered && sentry.blocked(next.z)) continue
+    if (game.final && next.z > -0.48) continue
+    if (walkable(plan, next.x, next.z, level, world.entrance.open, game.phase > 0)) {
       pos.copy(next)
       level = elevation(plan, pos.x, pos.z, level)
     }
   }
   let old = step
+  if (before.distanceTo(pos) > 0.001 && entered)
+    game.noise = Math.max(
+      game.noise,
+      (sprint ? 16 : game.crouch ? 1 : 4) * ({ skeleton: 1.45, reaper: 1.7 }[role[0]] || 1)
+    )
   step += before.distanceTo(pos) * 3.7
   if (Math.floor(old / Math.PI) !== Math.floor(step / Math.PI))
     sound(90, 24, 0.19, 0.16, 'triangle')
   const steps = T.MathUtils.clamp((pos.z - 2.41) / 1.15, 0, 1)
-  pos.y = level + 1.62 - 0.47 * steps + (soft ? 0 : 0.028 * Math.sin(step))
+  pos.y = level + (game.crouch ? 0.94 : 1.62) - 0.47 * steps + (soft ? 0 : 0.028 * Math.sin(step))
+  // The first ascent in a distressed state folds a section of the stairs back on itself.
+  if (
+    !soft &&
+    !game.final &&
+    !game.folded &&
+    game.mind < 65 &&
+    before.z > -plan.depth - 6 &&
+    pos.z <= -plan.depth - 6 &&
+    Math.abs(pos.x) < 1.08
+  ) {
+    game.folded = true
+    pos.z += 4
+    level = elevation(plan, pos.x, pos.z, level)
+    pos.y = level + 1.62
+    dread.play('knell', 0.52)
+    say('Floor XIII   ·   Keep climbing')
+  }
   if (!entered && pos.z < -1.65) {
     entered = true
     until = 0
@@ -540,10 +1008,27 @@ function move(dt) {
 function turnDoors(dt) {
   for (let d of world.doors) {
     const a = d.pos.distanceTo(new v(pos.x, level, pos.z)),
-      want = a < 2.65 && plan ? 1 : 0
+      want =
+        plan &&
+        (d.room
+          ? (a < 2.65 && game.phase <= 0) ||
+            (enemy.root.visible && d.pos.distanceTo(enemy.root.position) < 2.5)
+          : a < 2.65 && !game.final)
+          ? 1
+          : 0
     if (want !== d.wanted && d.wanted !== undefined)
       sound(want ? 119 : 90, want ? 47 : 28, want ? 0.97 : 0.58, 0.054, 'sawtooth')
     const prior = d.open
+    if (
+      want &&
+      !d.wanted &&
+      d.wanted !== undefined &&
+      d.room &&
+      a < 2.65 &&
+      entered &&
+      !game.crouch
+    )
+      game.noise = Math.max(game.noise, 8)
     d.wanted = want
     d.open = T.MathUtils.clamp(d.open + (want ? dt : -dt) * 1.35, 0, 1)
     if (!soft && prior > 0 && d.open === 0) dread.play('slam', d.room ? 0.22 : 0.39, 0.68)
@@ -566,7 +1051,7 @@ function feedback(room, dir) {
     near = Infinity
   focus = null
   mark.visible = false
-  if (room?.g) {
+  if (room?.g && !game.hidden && game.dead <= 0) {
     room.g.updateMatrixWorld()
     ray.camera = camera
     ray.set(pos, dir)
@@ -613,18 +1098,19 @@ function feedback(room, dir) {
       : level > 2
         ? 'Upper gallery'
         : 'Grand hall'
-  let lifeKey = life + '-' + charges + '-' + found.length
+  let lifeKey = String(game.final) + life + '-' + charges + '-' + found.length
   if (lives.dataset.key !== lifeKey) {
     lives.dataset.key = lifeKey
     lives.replaceChildren()
-    for (let i = 0; i < 4; i++) put('i', '', lives).className = i < life ? 'lit' : 'spent'
+    for (let i = 0; i < 4; i++)
+      put('i', '', lives).className = !game.final && i < life ? 'lit' : 'spent'
     put('span', 'B   Basket   ' + found.length + ' / ' + plan.total, lives)
     put('span', role[1] + '   ·   Q × ' + charges, lives)
   }
   tip.textContent = focus
     ? focus.name + (focus.done ? '  ·  Searched' : '   /   Click or E to search')
     : entered
-      ? 'M   Map     ·     B   Basket     ·     Q   Ability     ·     Esc   Pause'
+      ? 'M Map   ·   J Diary   ·   B Basket   ·   Q Power   ·   C Crouch   ·   F Light   ·   H Hide'
       : 'Shift   Run     ·     Mouse   Look     ·     Esc   Pause'
   dot.className = focus && !focus.done ? 'focus' : ''
   message.textContent = time < until ? notice : ''
@@ -696,9 +1182,18 @@ function animate(now) {
   requestAnimationFrame(animate)
   let dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.075)
   last = now
-  if (['map', 'basket', 'pause'].includes(mode)) return
+  if (mode === 'ritual') {
+    puzzle.tick(dt)
+    return
+  }
+  if (
+    mode.startsWith('story') ||
+    ['journal', 'terminal', 'ending', 'map', 'basket', 'pause'].includes(mode)
+  )
+    return
   time += dt
   if (mode === 'walk' && life && !dread.active) move(dt)
+  if (mode === 'map') return
   turnDoors(dt)
   const menuView = !plan
   const lens = menuView ? T.MathUtils.clamp((53 * 1.65) / camera.aspect, 48, 78) : 72
@@ -712,6 +1207,10 @@ function animate(now) {
     0,
     'YXZ'
   )
+  if (basement) {
+    if (mode === 'walk') cellarFrame(dt)
+    return
+  }
   const dir = camera.getWorldDirection(new v()),
     room = plan && locate(plan, pos)
   world.update(plan, pos, level)
@@ -722,7 +1221,11 @@ function animate(now) {
     if (life && room?.haunt) {
       room.haunt({ dt, time, depth: Math.abs(pos.x) - 3, soft, dread, moon, lamps, beam, torch })
     }
-    if (life) feedback(room, dir)
+    if (life) {
+      feedback(room, dir)
+      survive(dt, room)
+    }
+    if (!life) return
     dread.frame(dt, {
       soft,
       pos,
@@ -746,5 +1249,5 @@ function animate(now) {
   }
   renderer.render(scene, camera)
 }
-start()
+story()
 requestAnimationFrame(animate)
